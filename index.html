@@ -1197,7 +1197,7 @@ function cardsAcoes(){
     ${card(5,'Antecipação de Vencimento','Final do mês · o executivo confirma se dá para antecipar o vencimento para '+fdate(dataAlvo(5)).slice(0,5),a5.length,a5.reduce((s,r)=>s+(+r.valor||0),0),`<span class="ap">${a5.length?pct(atu(a5)/a5.length,0):'—'} atuadas · ${int(a5.filter(r=>r.fatura_antecipada==='Sim').length)} antecipadas${barra(atu(a5),a5.length||1,'var(--leaf)')}</span>`)}
     ${card(6,'Base de Cobrança','Referências Outubro e Novembro · quem não pagou · mesma atuação da Ação de Cobrança',a6.length,a6.reduce((s,r)=>s+(+r.valor||0),0),`<span class="ap">${a6.length?pct(atu(a6)/a6.length,0):'—'} atuadas${barra(atu(a6),a6.length||1,'var(--leaf)')}</span>`)}
     ${card(7,'Atuação Saldo','Saldo vencido · atuação própria, independente das outras bases',a7.length,a7.reduce((s,r)=>s+(+r.valor||0),0),`<span class="ap">${a7.length?pct(a7.filter(r=>st7(r)!=='Sem atuação').length/a7.length,0):'—'} atuadas${barra(a7.filter(r=>st7(r)!=='Sem atuação').length,a7.length||1,'var(--leaf)')}</span>`)}
-    ${(S.acoes||[]).filter(a=>isCustom(a.id)).sort((a,b)=>a.id-b.id).map(a=>{ const x=acaoDe(a.id); return card(a.id,esc(a.nome),'Base nomeada'+(a.inicio?' · desde '+fdate(a.inicio):''),x.length,x.reduce((s,r)=>s+(+r.valor||0),0),`<span class="ap">${x.length?pct(atu(x)/x.length,0):'—'} atuadas${barra(atu(x),x.length||1,'var(--leaf)')}</span>`); }).join('')}
+    ${(S.acoes||[]).filter(a=>isCustom(a.id)).sort((a,b)=>a.id-b.id).map(a=>{ const x=acaoDe(a.id); return card(a.id,esc(a.nome),'Base nomeada'+(a.inicio?' · desde '+fdate(a.inicio):''),x.length,x.reduce((s,r)=>s+(+r.valor||0),0),`<span class="ap">${x.length?pct(x.filter(r=>r.status_atuacao).length/x.length,0):'—'} atuadas${barra(x.filter(r=>r.status_atuacao).length,x.length||1,'var(--leaf)')}</span>`); }).join('')}
   </div>`;
 }
 function viewAcao(){
@@ -5103,7 +5103,7 @@ async function cvGarantirListas(id){ await cvLoadListas(); if(cfgListaAcao(id)) 
 function listaJustDaBase(id){ return [...new Set(S.acao.filter(a=>a.acao_id===id).map(a=>a.status_atuacao).filter(x=>x&&x!=='-'))].sort((a,b)=>a.localeCompare(b,'pt-BR')); }
 function basesNomeadasCard(){
   const cs=(S.acoes||[]).filter(a=>isCustom(a.id)).sort((a,b)=>b.id-a.id);
-  return `<div class="card" style="grid-column:1/-1"><h3>📂 Bases nomeadas · novas ações <span class="mat" style="font-weight:400;font-size:11px">versão 17/12 · 15h</span></h3><p>Dê um nome e anexe a planilha (precisa ter a coluna <b>Matrícula</b> ou <b>NUM_LIGACAO</b>). Ela vira uma nova ação para os executivos, com o mesmo formulário da Ação de Cobrança. O executivo vem da carteira do mês; se a planilha tiver Justificativa, Status ou Retorno, eles entram como a última atuação.</p>
+  return `<div class="card" style="grid-column:1/-1"><h3>📂 Bases nomeadas · novas ações <span class="mat" style="font-weight:400;font-size:11px">versão 21/12</span></h3><p>Dê um nome e anexe a planilha (precisa ter a coluna <b>Matrícula</b> ou <b>NUM_LIGACAO</b>). Ela vira uma nova ação para os executivos, com o mesmo formulário da Ação de Cobrança. O executivo vem da carteira do mês; se a planilha tiver Justificativa, Status ou Retorno, eles entram como a última atuação.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="nbNome" class="sel" style="flex:1;min-width:220px" placeholder="Nome da base · ex.: Cobrança Natal" maxlength="60">
     ${dropBox('upNB','📎 Anexar base (.xlsx)','.xlsx,.xls','upNovaBase')}</div>
     ${cs.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Nome</th><th class="r">Matrículas</th><th>Última carga</th><th></th></tr></thead><tbody>
@@ -5182,11 +5182,12 @@ async function upCobrancaJust(wb,file,AID=2,NOMEA='Ação de Cobrança'){
     const g=(r,k)=>ir[k]>=0?r[ir[k]]:null;
     R.rows.forEach(r=>{ const m=toMat(g(r,'m')); if(!m) return;
       const x={data:toISO(g(r,'dc'))||toISO(g(r,'da')),just:txt(g(r,'ju')),status:txt(g(r,'st')),ret:txt(g(r,'ret')),prev:toISO(g(r,'pr')),prox:txt(g(r,'px')),exec:txt(g(r,'ex')),equipe:txt(g(r,'eq'))};
+      if(x.status&&!L_STATUS_COB.some(s=>norm(s)===norm(x.status))){ x.stBase=x.status; x.status=null; } else if(x.status){ x.status=L_STATUS_COB.find(s=>norm(s)===norm(x.status)); }
       { const rv=g(r,'res'), rs=rv==null||rv==='#N/A'?'':String(rv).trim(); if(rs){ const n=norm(rs);
         const st=/realizad|^pago|quitad/.test(n)?'Pago':/previs|promessa/.test(n)?'Promessa de pagamento':/parcel|acordo|negocia/.test(n)?'Acordo/parcelamento':/escalon/.test(n)?'Escalonado':/justific/.test(n)?'Justificado':'Sem retorno';
         x.just=x.just||rs; x.status=x.status||st; } }
-      if(x.status||x.just||x.ret) (reg.get(m)||reg.set(m,[]).get(m)).push(x);
-      const ant=regInfo.get(m), dt=x.data||''; if(!ant||dt>=ant._dt) regInfo.set(m,{_dt:dt,cliente:txt(g(r,'cli')),categoria:txt(g(r,'cat')),saldo:toNum(g(r,'sal')),aging:toNum(g(r,'ag')),qtd:toNum(g(r,'qtd')),faixa:txt(g(r,'fx')),sup:txt(g(r,'sup')),curva:txt(g(r,'cur')),venc:toISO(g(r,'dv')),ultimo:g(r,'up')}); });
+      const stBase=x.stBase; delete x.stBase; if(x.status||x.just||x.ret) (reg.get(m)||reg.set(m,[]).get(m)).push(x);
+      const ant=regInfo.get(m), dt=x.data||''; if(!ant||dt>=ant._dt) regInfo.set(m,{_dt:dt,stBase,cliente:txt(g(r,'cli')),categoria:txt(g(r,'cat')),saldo:toNum(g(r,'sal')),aging:toNum(g(r,'ag')),qtd:toNum(g(r,'qtd')),faixa:txt(g(r,'fx')),sup:txt(g(r,'sup')),curva:txt(g(r,'cur')),venc:toISO(g(r,'dv')),ultimo:g(r,'up')}); });
     reg.forEach(l=>l.sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')))); } }
   const baseRows=B.rows.filter(r=>toMat(gb(r,'m')));
   const mats=[...new Set([...baseRows.map(r=>toMat(gb(r,'m'))),...regInfo.keys()])];
@@ -5207,11 +5208,14 @@ async function upCobrancaJust(wb,file,AID=2,NOMEA='Ação de Cobrança'){
       base_origem:AID===2?'Registro diário':NOMEA, vencimento:ri.venc||e?.vencimento||null,
       dados_origem:{...(e?.dados_origem||{}),chave:r?txt(gb(r,'ch')):(e?.dados_origem?.chave||null),qtd_contas:r?toNum(gb(r,'qtd')):(ri.qtd??null),faixa_aging:r?txt(gb(r,'fx')):(ri.faixa||null),
         ultimo_pag:r?txt(gb(r,'up')):(ri.ultimo!=null&&ri.ultimo!==''?(typeof ri.ultimo==='number'?(toISO(ri.ultimo)||'').slice(0,7).split('-').reverse().join('/'):String(ri.ultimo)):(e?.dados_origem?.ultimo_pag||null)),cadastro:r?txt(gb(r,'cad')):null,equipe:e?.dados_origem?.equipe||at?.equipe||'Privado',registro:(()=>{ const k=x=>[x.data,x.status,x.just,x.ret].join('|'), ks=new Set(h.map(k)); return [...h,...(e?.dados_origem?.registro||[]).filter(x=>!ks.has(k(x)))].sort((a,b)=>String(b.data||'').localeCompare(String(a.data||''))); })()}};
-    const temAtu=!!(e&&(e.status_atuacao||e.estagio||e.observacao)), fonte=e&&e.dados_origem&&e.dados_origem.fonte_atuacao, daPlan=temAtu&&(fonte==='planilha'||(!fonte&&e.status_origem==='planilha'));
+    const fonte=e&&e.dados_origem&&e.dados_origem.fonte_atuacao, daPlanE=!!(e&&(fonte==='planilha'||(!fonte&&e.status_origem==='planilha')));
+    const temAtu=!!(e&&(e.status_atuacao||e.observacao||(e.estagio&&!daPlanE))), daPlan=temAtu&&daPlanE;
+    if(ri.stBase) o.dados_origem.status_base=ri.stBase;
     if(temAtu&&(!daPlan||!at)){ Object.assign(o,{status:e.status,status_origem:e.status_origem}); o.dados_origem.fonte_atuacao=fonte||(daPlan?'planilha':'plataforma'); manteve++; }
     else if(at){ o.dados_origem.fonte_atuacao='planilha'; if(temAtu) atualizouPlan++; Object.assign(o,{status_atuacao:at.just,estagio:at.status,observacao:at.ret,prazo_retorno:at.prev,plano_acao:at.prox,data_acao:at.data});
       if(e&&['Pagamento identificado','Em aprovação','Recuperado','Finalizado'].includes(e.status)){ o.status=e.status; o.status_origem=e.status_origem; } else { o.status=autoStatus({...o,status:'Não iniciado'}); o.status_origem='planilha'; } }
-    else if(e){ o.status=e.status; o.status_origem=e.status_origem; }
+    else if(e){ const trava=['Pagamento identificado','Em aprovação','Recuperado','Finalizado'].includes(e.status);
+      if(daPlanE&&e.estagio&&!trava){ o.estagio=null; o.status='Não iniciado'; o.status_origem='base'; } else { o.status=e.status; o.status_origem=e.status_origem; } }
     else { o.status='Não iniciado'; o.status_origem='base'; }
     return o; });
   const COLS_AB=['acao_id','matricula','cliente','executivo','origem','sit_ligacao','regiao','bairro','curva','utilizacao','economias','saldo_vencido','saldo_a_vencer','aging','cluster_cortado','macro','perfil','analise','plano_acao','tratativa','prioridade','os','acao_executivo','proposta','estagio','data_envio','prazo_retorno','retorno_cliente','revalidacao','observacao','status','status_origem','dados_origem','status_atuacao','data_agendamento','base_origem','perfil_pagamento','vencimento','valor','carteira','pagou_mes','fatura_antecipada','novo_vencimento','perfil_cliente','visita_realizada','data_acao','entrou_em','pode_antecipar','data_antecipar','atuacao_det'];
