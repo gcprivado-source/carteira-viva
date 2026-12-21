@@ -1578,7 +1578,7 @@ async function openAtuar(aid,mat){
     : cb6
     ? [['Referência',r.base_origem],['Check · status atual',c6(r).check],['Check 2 · o executivo deverá fazer',c6(r).check2],['Vencimento',fdate(r.vencimento)],['Débito',money2(r.valor)],['Carteira',r.carteira],['Diretoria',r.regiao]]
     : isCobLike(aid)
-    ? [['Categoria',r.utilizacao||r.carteira],['SUP',r.regiao],['Curva',r.curva],['Saldo vencido',money2(r.valor)],['Qtd contas vencidas',r.dados_origem?.qtd_contas],['Aging',r.aging!=null?r.aging+' dias':null],['Faixa de aging',r.dados_origem?.faixa_aging],['Último pagamento',r.dados_origem?.ultimo_pag]]
+    ? [['Vencimento',r.vencimento?fdate(r.vencimento):null],['Categoria',r.utilizacao||r.carteira],['SUP',r.regiao],['Curva',r.curva],['Saldo vencido',money2(r.valor)],['Qtd contas vencidas',r.dados_origem?.qtd_contas],['Aging',r.aging!=null?r.aging+' dias':null],['Faixa de aging',r.dados_origem?.faixa_aging],['Último pagamento',r.dados_origem?.ultimo_pag]]
     : cob
     ? [['Carteira',r.carteira],['Vencimento',fdate(r.vencimento)],['Valor',money2(r.valor)],['Aging',r.aging!=null?r.aging+' dias':null],['Perfil de pagamento',r.perfil_pagamento],['Base',r.base_origem],['Situação',r.sit_ligacao],['Diretoria',r.regiao],['Pagou no mês',r.pagou_mes]]
     : [['Situação',r.sit_ligacao],['Saldo vencido',money2(r.saldo_vencido)],['Saldo a vencer',money2(r.saldo_a_vencer)],['Aging',r.aging!=null?r.aging+' dias':null],
@@ -5177,8 +5177,8 @@ async function upCobrancaJust(wb,file,AID=2,NOMEA='Ação de Cobrança'){
   // Registro diário = histórico das cobranças já feitas
   const reg=new Map(), regInfo=new Map(); const rn=sn;
   { const R=ler(rn,['numligacao','matricula','ligacao']); if(!R) throw new Error(`Na aba ${sn} não encontrei a coluna NUM_LIGACAO.`); { const c=k=>colIdx(R.head,k);
-    const ir={da:c(['dataacao']),m:c(['numligacao','matricula','ligacao']),cli:c(['nomcliente','cliente','nomedocliente','razaosocial']),cat:c(['categoria']),qtd:c(['qtdcontasvencidas']),sal:c(['saldovencidototal','saldovencido','saldovencidors','valor','debito','saldo']),ag:c(['agingdebito','aging']),fx:c(['classificaging']),
-      sup:c(['supatual','superintendencia']),cur:c(['curva']),dc:c(['datacobranca']),dv:c(['datavenc']),up:c(['ultimomespagclassif']),eq:c(['equipe']),ju:c(['justificativa']),st:c(['status']),ret:c(['retornodocliente','obs','observacao','observacoes','retorno']),pr:c(['previsaodepagamento']),px:c(['proximaacao']),ex:c(['executivo']),res:c(['resultadodaatuacao','resultadoatuacao','resultado'])};
+    const ir={da:c(['dataacao']),m:c(['numligacao','matricula','ligacao']),cli:c(['nomcliente','cliente','nomedocliente','razaosocial','nome']),cat:c(['categoria']),qtd:c(['qtdcontasvencidas']),sal:c(['saldovencidototal','saldovencido','saldovencidors','saldodecontas','valor','debito','saldo']),ag:c(['agingdebito','aging']),fx:c(['classificaging']),
+      sup:c(['supatual','superintendencia']),cur:c(['curva']),dc:c(['datacobranca']),dv:c(['datavenc','datavencimento','datadevencimento','dtvencimento','dtvenc','vencimento','venc','mindatavenc','vencimentooriginal','vencimentodafatura','vencfatura']),up:c(['ultimomespagclassif']),eq:c(['equipe']),ju:c(['justificativa']),st:c(['status']),ret:c(['retornodocliente','obs','observacao','observacoes','retorno']),pr:c(['previsaodepagamento']),px:c(['proximaacao']),ex:c(['executivo']),res:c(['resultadodaatuacao','resultadoatuacao','resultado'])};
     const g=(r,k)=>ir[k]>=0?r[ir[k]]:null;
     R.rows.forEach(r=>{ const m=toMat(g(r,'m')); if(!m) return;
       const x={data:toISO(g(r,'dc'))||toISO(g(r,'da')),just:txt(g(r,'ju')),status:txt(g(r,'st')),ret:txt(g(r,'ret')),prev:toISO(g(r,'pr')),prox:txt(g(r,'px')),exec:txt(g(r,'ex')),equipe:txt(g(r,'eq'))};
@@ -5187,7 +5187,7 @@ async function upCobrancaJust(wb,file,AID=2,NOMEA='Ação de Cobrança'){
         const st=/realizad|^pago|quitad/.test(n)?'Pago':/previs|promessa/.test(n)?'Promessa de pagamento':/parcel|acordo|negocia/.test(n)?'Acordo/parcelamento':/escalon/.test(n)?'Escalonado':/justific/.test(n)?'Justificado':'Sem retorno';
         x.just=x.just||rs; x.status=x.status||st; } }
       const stBase=x.stBase; delete x.stBase; if(x.status||x.just||x.ret) (reg.get(m)||reg.set(m,[]).get(m)).push(x);
-      const ant=regInfo.get(m), dt=x.data||''; if(!ant||dt>=ant._dt) regInfo.set(m,{_dt:dt,stBase,cliente:txt(g(r,'cli')),categoria:txt(g(r,'cat')),saldo:toNum(g(r,'sal')),aging:toNum(g(r,'ag')),qtd:toNum(g(r,'qtd')),faixa:txt(g(r,'fx')),sup:txt(g(r,'sup')),curva:txt(g(r,'cur')),venc:toISO(g(r,'dv')),ultimo:g(r,'up')}); });
+      const ant=regInfo.get(m), dt=x.data||''; if(!ant||dt>=ant._dt) regInfo.set(m,{_dt:dt,stBase,cliente:txt(g(r,'cli')),categoria:txt(g(r,'cat')),saldo:toNum(g(r,'sal')),aging:toNum(g(r,'ag')),qtd:toNum(g(r,'qtd')),faixa:txt(g(r,'fx')),sup:txt(g(r,'sup')),curva:txt(g(r,'cur')),venc:(()=>{ const d=toISO(g(r,'dv')); return d&&d>='2000-01-01'&&d<='2100-12-31'?d:null; })(),ultimo:g(r,'up')}); });
     reg.forEach(l=>l.sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')))); } }
   const baseRows=B.rows.filter(r=>toMat(gb(r,'m')));
   const mats=[...new Set([...baseRows.map(r=>toMat(gb(r,'m'))),...regInfo.keys()])];
