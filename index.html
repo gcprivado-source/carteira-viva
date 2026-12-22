@@ -692,7 +692,7 @@ body.tema-natal .crm-nav .logo{ box-shadow:0 0 0 3px rgba(255,216,74,.55); }
 <!-- APP -->
 <div id="appRoot" class="hidden shell">
   <aside class="crm-nav">
-    <div class="brand"><div class="logo">GC</div><div><b>Carteira</b><span>CRM Grandes Clientes · Águas do Rio</span></div></div>
+    <div class="brand"><div class="logo">GC</div><div><b>Carteira</b><span>CRM Grandes Clientes · Águas do Rio<br><span style="opacity:.6;font-size:10.5px">versão 22/12 · 16h30</span></span></div></div>
     <div class="perfil" id="perfilLbl"></div>
     <nav class="role-switch" id="nav"></nav>
     <div class="navfoot"><span id="whoLine"></span><span id="viewAs"></span></div>
@@ -5128,7 +5128,7 @@ async function cvGarantirListas(id){ await cvLoadListas(); if(cfgListaAcao(id)) 
 function listaJustDaBase(id){ return [...new Set(S.acao.filter(a=>a.acao_id===id).map(a=>a.status_atuacao).filter(x=>x&&x!=='-'))].sort((a,b)=>a.localeCompare(b,'pt-BR')); }
 function basesNomeadasCard(){
   const cs=(S.acoes||[]).filter(a=>isCustom(a.id)).sort((a,b)=>b.id-a.id);
-  return `<div class="card" style="grid-column:1/-1"><h3>📂 Bases nomeadas · novas ações <span class="mat" style="font-weight:400;font-size:11px">versão 21/12</span></h3><p>Dê um nome e anexe a planilha (precisa ter a coluna <b>Matrícula</b> ou <b>NUM_LIGACAO</b>). Ela vira uma nova ação para os executivos, com o mesmo formulário da Ação de Cobrança. O executivo vem da carteira do mês; se a planilha tiver Justificativa, Status ou Retorno, eles entram como a última atuação.</p>
+  return `<div class="card" style="grid-column:1/-1"><h3>📂 Bases nomeadas · novas ações <span class="mat" style="font-weight:400;font-size:11px">versão 22/12 · 16h30</span></h3><p>Dê um nome e anexe a planilha (precisa ter a coluna <b>Matrícula</b> ou <b>NUM_LIGACAO</b>). Ela vira uma nova ação para os executivos, com o mesmo formulário da Ação de Cobrança. O executivo vem da carteira do mês; se a planilha tiver Justificativa, Status ou Retorno, eles entram como a última atuação.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="nbNome" class="sel" style="flex:1;min-width:220px" placeholder="Nome da base · ex.: Cobrança Natal" maxlength="60">
     ${dropBox('upNB','📎 Anexar base (.xlsx)','.xlsx,.xls','upNovaBase')}</div>
     ${cs.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Nome</th><th class="r">Matrículas</th><th>Última carga</th><th></th></tr></thead><tbody>
