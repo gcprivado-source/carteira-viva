@@ -6372,7 +6372,7 @@ function renderHero(){
 
 /* sem CEDOC, Férias e PLR (dez/2026) */
 const _tabsBase = tabsDef;
-tabsDef = function(){ return _tabsBase().filter(x => !['cedoc','plr','cadpes','simul','est'].includes(x[0]) && !/^est_/.test(x[0])).map(x => x[0] === 'aprov' ? ['aprov', 'Aprovações', doAtu(S.recup || []).filter(r => r.status === 'Pendente').length] : x); };
+tabsDef = function(){ return _tabsBase().filter(x => !['cedoc','plr','cadpes','simul','est','recup','aprov','carteira','ficha','agequipe','agenda'].includes(x[0]) && !/^est_/.test(x[0])).map(x => x[0] === 'aprov' ? ['aprov', 'Aprovações', doAtu(S.recup || []).filter(r => r.status === 'Pendente').length] : x); };
 
 /* ---------- migração (só a dona) ---------- */
 S.mig = {};
