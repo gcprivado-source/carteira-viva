@@ -692,7 +692,7 @@ body.tema-natal .crm-nav .logo{ box-shadow:0 0 0 3px rgba(255,216,74,.55); }
 <!-- APP -->
 <div id="appRoot" class="hidden shell">
   <aside class="crm-nav">
-    <div class="brand"><div class="logo">GC</div><div><b>Carteira</b><span>CRM Grandes Clientes · Águas do Rio<br><span style="opacity:.6;font-size:10.5px">versão 22/12 · 16h30</span></span></div></div>
+    <div class="brand"><div class="logo">GC</div><div><b>Carteira</b><span>CRM Grandes Clientes · Águas do Rio<br><span style="opacity:.6;font-size:10.5px">versão 23/12 · 10h</span></span></div></div>
     <div class="perfil" id="perfilLbl"></div>
     <nav class="role-switch" id="nav"></nav>
     <div class="navfoot"><span id="whoLine"></span><span id="viewAs"></span></div>
@@ -1247,7 +1247,7 @@ function acaoTable(rows){
       <td><div class="fc"><div class="fci"><span class="cli" title="${esc(r.cliente)}">${esc(r.cliente)}</span><span class="mat">${r.matricula} · ${esc(r.bairro||'')}</span></div><button class="btn sm" onclick="openAtuar(${r.acao_id},${r.matricula})">Atuar</button></div></td>
       <td>${origemTag(r.origem)}</td>${ge?`<td>${pessoa(r.executivo)}</td>`:''}
       <td>${sitHtml(r.sit_ligacao)}</td>
-      <td class="r num">${money2(r.saldo_vencido)}</td><td class="r num">${r.aging!=null?int(r.aging)+' d':'—'}</td>
+      <td class="r num">${money2(r.saldo_vencido)}</td><td class="r num">${r.aging!=null?int(r.aging)+' d':(r.dados_origem&&r.dados_origem.faixa_aging?`<span style="white-space:nowrap">${esc(r.dados_origem.faixa_aging)}</span>`:'—')}</td>
       <td class="wrap-c">${esc(r.analise||r.tratativa||'—')}${r.plano_acao?`<br><span class="mat">${esc(r.plano_acao)}</span>`:''}</td>
       <td class="wrap-c">${esc(r.acao_executivo||r.proposta||'—')}${r.visita_realizada?`<br><span class="mat">Visita: ${esc(r.visita_realizada)}${r.data_acao?' · '+fdate(r.data_acao):''}</span>`:''}</td>
       <td>${stPill(r.status)}<br><span class="mat">${r.status_origem==='plataforma'?'auto · ':''}${fdate(r.atualizado_em)}</span></td>
@@ -1314,7 +1314,7 @@ function cobTable(rows){
   return `<div class="scroll"><table class="fix"><thead><tr><th>Cliente / matrícula</th>${ge?'<th>Executivo</th>':''}<th>Carteira</th><th>Vencimento</th><th class="r">Valor</th><th class="r">Aging</th><th>Perfil</th>
     <th>Base</th><th>Justificativa / status</th><th>Previsão pgto</th><th>Retorno do cliente</th><th>Outras ações</th></tr></thead><tbody>
     ${rows.map(r=>`<tr><td><div class="fc"><div class="fci"><span class="cli" title="${esc(r.cliente)}">${esc(r.cliente)}</span><span class="mat">${r.matricula}${r.sit_ligacao==='Cortada'?' · <span class="sit-c">Cortada</span>':''}</span></div><button class="btn sm" onclick="openAtuar(${isCustom(S.acaoSel)?S.acaoSel:2},${r.matricula})">Atuar</button></div></td>${ge?`<td>${pessoa(r.executivo)}</td>`:''}
-      <td>${esc(r.carteira||'—')}</td><td>${fdate(r.vencimento)}</td><td class="r num">${money2(r.valor)}${nFat(r)>1?`<br><span class="mat" title="${esc((r.dados_origem.faturas||[]).map(x=>money2(x.valor)).join(' + '))}">${nFat(r)} faturas</span>`:''}</td><td class="r num">${r.aging!=null?int(r.aging)+' d':'—'}</td>
+      <td>${esc(r.carteira||'—')}</td><td>${fdate(r.vencimento)}</td><td class="r num">${money2(r.valor)}${nFat(r)>1?`<br><span class="mat" title="${esc((r.dados_origem.faturas||[]).map(x=>money2(x.valor)).join(' + '))}">${nFat(r)} faturas</span>`:''}</td><td class="r num">${r.aging!=null?int(r.aging)+' d':(r.dados_origem&&r.dados_origem.faixa_aging?`<span style="white-space:nowrap">${esc(r.dados_origem.faixa_aging)}</span>`:'—')}</td>
       <td>${esc(r.perfil_pagamento||'—')}</td>
       <td>${esc((r.base_origem||'—').trim())}</td>
       <td class="wrap-c">${r.status_atuacao?`<b>${esc(r.status_atuacao)}</b>`:'<span class="pill st-0">Sem atuação</span>'}${r.estagio?`<br><span class="mat">${esc(r.estagio)}</span>`:''}${!['Não iniciado','Em atuação','Pagamento identificado','Acordo aceito'].includes(r.status)?`<br>${stPill(r.status)}`:''}</td>
@@ -5128,7 +5128,7 @@ async function cvGarantirListas(id){ await cvLoadListas(); if(cfgListaAcao(id)) 
 function listaJustDaBase(id){ return [...new Set(S.acao.filter(a=>a.acao_id===id).map(a=>a.status_atuacao).filter(x=>x&&x!=='-'))].sort((a,b)=>a.localeCompare(b,'pt-BR')); }
 function basesNomeadasCard(){
   const cs=(S.acoes||[]).filter(a=>isCustom(a.id)).sort((a,b)=>b.id-a.id);
-  return `<div class="card" style="grid-column:1/-1"><h3>📂 Bases nomeadas · novas ações <span class="mat" style="font-weight:400;font-size:11px">versão 22/12 · 16h30</span></h3><p>Dê um nome e anexe a planilha (precisa ter a coluna <b>Matrícula</b> ou <b>NUM_LIGACAO</b>). Ela vira uma nova ação para os executivos, com o mesmo formulário da Ação de Cobrança. O executivo vem da carteira do mês; se a planilha tiver Justificativa, Status ou Retorno, eles entram como a última atuação.</p>
+  return `<div class="card" style="grid-column:1/-1"><h3>📂 Bases nomeadas · novas ações <span class="mat" style="font-weight:400;font-size:11px">versão 23/12 · 10h</span></h3><p>Dê um nome e anexe a planilha (precisa ter a coluna <b>Matrícula</b> ou <b>NUM_LIGACAO</b>). Ela vira uma nova ação para os executivos, com o mesmo formulário da Ação de Cobrança. O executivo vem da carteira do mês; se a planilha tiver Justificativa, Status ou Retorno, eles entram como a última atuação.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="nbNome" class="sel" style="flex:1;min-width:220px" placeholder="Nome da base · ex.: Cobrança Natal" maxlength="60">
     ${dropBox('upNB','📎 Anexar base (.xlsx)','.xlsx,.xls','upNovaBase')}</div>
     ${cs.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Nome</th><th class="r">Matrículas</th><th>Última carga</th><th></th></tr></thead><tbody>
@@ -5202,7 +5202,7 @@ async function upCobrancaJust(wb,file,AID=2,NOMEA='Ação de Cobrança'){
   // Registro diário = histórico das cobranças já feitas
   const reg=new Map(), regInfo=new Map(); const rn=sn;
   { const R=ler(rn,['numligacao','matricula','ligacao']); if(!R) throw new Error(`Na aba ${sn} não encontrei a coluna NUM_LIGACAO.`); { const c=k=>colIdx(R.head,k);
-    const ir={da:c(['dataacao']),m:c(['numligacao','matricula','ligacao']),cli:c(['nomcliente','cliente','nomedocliente','razaosocial','nome']),cat:c(['categoria']),qtd:c(['qtdcontasvencidas']),sal:c(['saldovencidototal','saldovencido','saldovencidors','saldodecontas','valor','debito','saldo']),ag:c(['agingdebito','aging']),fx:c(['classificaging']),
+    const ir={da:c(['dataacao']),m:c(['numligacao','matricula','ligacao']),cli:c(['nomcliente','cliente','nomedocliente','razaosocial','nome']),cat:c(['categoria']),qtd:c(['qtdcontasvencidas']),sal:c(['valor','valordafatura','valorfrustrado','valorvencido','saldovencidototal','saldovencido','saldovencidors','saldodecontas','debito','saldo']),ag:c(['aging','agingdias','agingdebito']),fx:c(['classificaging']),
       sup:c(['supatual','superintendencia']),cur:c(['curva']),dc:c(['datacobranca']),dv:c(['datavenc','datavencimento','datadevencimento','dtvencimento','dtvenc','vencimento','venc','mindatavenc','vencimentooriginal','vencimentodafatura','vencfatura']),up:c(['ultimomespagclassif']),eq:c(['equipe']),ju:c(['justificativa']),st:c(['status']),ret:c(['retornodocliente','obs','observacao','observacoes','retorno']),pr:c(['previsaodepagamento']),px:c(['proximaacao']),ex:c(['executivo']),res:c(['resultadodaatuacao','resultadoatuacao','resultado'])};
     const g=(r,k)=>ir[k]>=0?r[ir[k]]:null;
     R.rows.forEach(r=>{ const m=toMat(g(r,'m')); if(!m) return;
@@ -5212,7 +5212,7 @@ async function upCobrancaJust(wb,file,AID=2,NOMEA='Ação de Cobrança'){
         const st=/realizad|^pago|quitad/.test(n)?'Pago':/previs|promessa/.test(n)?'Promessa de pagamento':/parcel|acordo|negocia/.test(n)?'Acordo/parcelamento':/escalon/.test(n)?'Escalonado':/justific/.test(n)?'Justificado':'Sem retorno';
         x.just=x.just||rs; x.status=x.status||st; } }
       const stBase=x.stBase; delete x.stBase; if(x.status||x.just||x.ret) (reg.get(m)||reg.set(m,[]).get(m)).push(x);
-      const ant=regInfo.get(m), dt=x.data||''; if(!ant||dt>=ant._dt) regInfo.set(m,{_dt:dt,stBase,cliente:txt(g(r,'cli')),categoria:txt(g(r,'cat')),saldo:toNum(g(r,'sal')),aging:toNum(g(r,'ag')),qtd:toNum(g(r,'qtd')),faixa:txt(g(r,'fx')),sup:txt(g(r,'sup')),curva:txt(g(r,'cur')),venc:(()=>{ const d=toISO(g(r,'dv')); return d&&d>='2000-01-01'&&d<='2100-12-31'?d:null; })(),ultimo:g(r,'up')}); });
+      const ant=regInfo.get(m), dt=x.data||''; if(!ant||dt>=ant._dt) regInfo.set(m,{_dt:dt,stBase,cliente:txt(g(r,'cli')),categoria:txt(g(r,'cat')),saldo:toNum(g(r,'sal')),aging:(v=>typeof v==='number'?v:(/^\s*\d+([.,]\d+)?\s*(d|dias)?\s*$/i.test(String(v??''))?toNum(String(v).replace(/[^\d.,]/g,'')):null))(g(r,'ag')),qtd:toNum(g(r,'qtd')),faixa:txt(g(r,'fx'))||(v=>typeof v==='string'&&!/^\s*\d+([.,]\d+)?\s*(d|dias)?\s*$/i.test(v)?txt(v):null)(g(r,'ag')),sup:txt(g(r,'sup')),curva:txt(g(r,'cur')),venc:(()=>{ const d=toISO(g(r,'dv')); return d&&d>='2000-01-01'&&d<='2100-12-31'?d:null; })(),ultimo:g(r,'up')}); });
     reg.forEach(l=>l.sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')))); } }
   const baseRows=B.rows.filter(r=>toMat(gb(r,'m')));
   const mats=[...new Set([...baseRows.map(r=>toMat(gb(r,'m'))),...regInfo.keys()])];
